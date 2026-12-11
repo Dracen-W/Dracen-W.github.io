@@ -1,0 +1,44 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro'
+import Spoiler from '@/components/Spoiler.astro'
+import { config } from '@/site-config'
+import { withBase } from '@/utils'
+---
+
+<BaseLayout title="Project" description={`Project ${config.site.author}`}>
+  <div class="animate mx-auto max-w-[47.5rem]">
+    <header class="not-prose mb-8">
+      <h1 class="font-serif text-3xl font-semibold">Project</h1>
+      <p class="mt-3 text-ink-soft">Here is some project/repositories I done or on work.</p>
+    </header>
+
+    <div class="prose max-w-[45rem]">
+      <h2>On work</h2>
+      <p>
+        Here is some project/repositories that I currently on work.
+      </p>
+      <blockquote>
+        Simple things are often the best. Whitespace is not emptiness — it is breathing.
+      </blockquote>
+    </div>
+
+        <div class="prose max-w-[45rem]">
+      <h2>In maintance</h2>
+      <p>
+        Here is some project/repositories that I done and in maintance
+      </p>
+      <blockquote>
+        Simple things are often the best. Whitespace is not emptiness — it is breathing.
+      </blockquote>
+    </div>
+        <div class="prose max-w-[45rem]">
+      <h2>Deprecate</h2>
+      <p>
+        Here is some project/repositories that is deprecated and not in maintance
+      </p>
+      <blockquote>
+        Simple things are often the best. Whitespace is not emptiness — it is breathing.
+      </blockquote>
+    </div>
+  </div>
+</BaseLayout>

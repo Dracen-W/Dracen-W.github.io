@@ -1,0 +1,87 @@
+---
+import { config } from '@/site-config'
+import walineStylesheet from '@/assets/styles/waline.css?url'
+import { ui } from '@/utils/locale'
+
+const server = config.comment.server
+const enabled = config.comment.provider === 'waline' && server !== ''
+---
+
+{enabled && (
+  <section class="not-prose mt-14" aria-label={ui('Comments', '评论')}>
+    <h2 class="mb-4 flex items-center gap-2 font-serif text-lg font-semibold">
+      <span class="i-lucide-message-square size-4 text-accent" aria-hidden="true" />
+      {ui('Comments', '评论')}
+    </h2>
+    <div id="waline" data-stylesheet={walineStylesheet} />
+    <button type="button" id="waline-retry" class="link-ink" hidden>
+      {ui('Retry loading comments', '重新加载评论')}
+    </button>
+  </section>
+)}
+
+<script>
+  import { config } from '@/site-config'
+  import { withBase } from '@/utils'
+
+  const server = config.comment.server
+  const target = document.getElementById('waline')
+
+  const initComment = async (stylesheetReady: Promise<void>) => {
+    const [{ init }] = await Promise.all([import('@waline/client'), stylesheetReady])
+    const pageLang = document.documentElement.lang || 'en'
+    const chinese = /^zh(?:-|$)/i.test(pageLang)
+    init({
+      el: '#waline',
+      serverURL: server,
+      lang: pageLang,
+      // page views are handled by the separate <Pageview /> component
+      pageview: false,
+      imageUploader: false,
+      // Single heart "like" reaction — styling lives in waline.css
+      reaction: [withBase('/icons/heart-item.svg')],
+      locale: {
+        reaction0: chinese ? '喜欢' : 'Like(s)',
+        reactionTitle: chinese ? '这篇文章对你有帮助吗？' : 'Did you find this article helpful?',
+        placeholder: chinese
+          ? '欢迎留言交流。（填写邮箱可接收回复提醒，无需登录）'
+          : 'Welcome to comment. (Email to receive replies. Login is unnecessary)'
+      }
+    })
+  }
+
+  const retry = document.querySelector<HTMLButtonElement>('#waline-retry')
+  if (server && target && retry) {
+    // Astro collects CSS imports into article HTML, so attach the bundled URL on demand.
+    const load = () => {
+      retry.hidden = true
+      const link = document.createElement('link')
+      link.rel = 'stylesheet'
+      link.href = target.dataset.stylesheet!
+      const stylesheetReady = new Promise<void>((resolve, reject) => {
+        link.onload = () => resolve()
+        link.onerror = () => reject(new Error('Comment stylesheet failed to load'))
+      })
+      document.head.append(link)
+      void initComment(stylesheetReady).catch(() => {
+        link.remove()
+        retry.hidden = false
+      })
+    }
+    retry.addEventListener('click', load)
+    if ('IntersectionObserver' in window) {
+      const observer = new IntersectionObserver(
+        (entries) => {
+          if (entries.some((e) => e.isIntersecting)) {
+            observer.disconnect()
+            load()
+          }
+        },
+        { rootMargin: '600px 0px' }
+      )
+      observer.observe(target)
+    } else {
+      load()
+    }
+  }
+</script>

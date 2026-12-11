@@ -1,0 +1,105 @@
+<script>
+  // Render ```mermaid fenced blocks to diagrams on the client.
+  // The mermaid chunk is only loaded when a diagram actually exists on the
+  // page, so articles without diagrams pay no cost.
+  const blocks = document.querySelectorAll<HTMLElement>('.prose [data-language="mermaid"]')
+  if (blocks.length > 0) {
+    const { default: mermaid } = await import('mermaid')
+    const mermaidConfig = (dark: boolean) => ({
+      startOnLoad: false,
+      securityLevel: 'strict' as const,
+      suppressErrorRendering: true,
+      theme: (dark ? 'dark' : 'default') as 'dark' | 'default',
+      fontFamily: 'var(--font-sans)',
+      flowchart: {
+        padding: 10,
+        nodeSpacing: 32,
+        rankSpacing: 28,
+        diagramPadding: 6,
+        useMaxWidth: false
+      }
+    })
+
+    let currentDark = document.documentElement.classList.contains('dark')
+    mermaid.initialize(mermaidConfig(currentDark))
+
+    let seq = 0
+    const diagrams: Array<{ container: HTMLDivElement; source: string; isFlowchart: boolean }> = []
+
+    const chinese = /^zh(?:-|$)/i.test(document.documentElement.lang)
+    const zoomLabel = chinese ? '放大图表' : 'Enlarge diagram'
+
+    const attachZoom = (container: HTMLDivElement) => {
+      const btn = document.createElement('button')
+      btn.type = 'button'
+      btn.className = 'mermaid-zoom'
+      btn.setAttribute('aria-haspopup', 'dialog')
+      btn.setAttribute('aria-label', zoomLabel)
+      btn.title = zoomLabel
+      btn.innerHTML =
+        '<svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" x2="14" y1="3" y2="10"/><line x1="3" x2="10" y1="21" y2="14"/></svg>'
+      btn.addEventListener('click', () => {
+        const svg = container.querySelector('svg')
+        if (!svg) return
+        document.dispatchEvent(
+          new CustomEvent('ink:lightbox-svg', {
+            detail: { svg, trigger: btn, caption: chinese ? 'Mermaid 图表' : 'Mermaid diagram' }
+          })
+        )
+      })
+      container.append(btn)
+    }
+
+    for (const [index, block] of blocks.entries()) {
+      // Shiki wraps <pre><code> alongside the title, language label and controls.
+      const source = block.querySelector('pre > code')?.textContent?.trim()
+      if (!source) continue
+      try {
+        const { svg, diagramType } = await mermaid.render(`mermaid-${index}-${seq++}`, source)
+        const isFlowchart = diagramType.startsWith('flowchart')
+        const container = document.createElement('div')
+        container.className = isFlowchart
+          ? 'mermaid-diagram mermaid-flowchart not-prose'
+          : 'mermaid-diagram not-prose'
+        container.innerHTML = svg
+        attachZoom(container)
+        block.replaceWith(container)
+        diagrams.push({ container, source, isFlowchart })
+      } catch (err) {
+        // Leave the original highlighted source in place so the diagram stays readable.
+        console.error('[mermaid] render failed:', err)
+      }
+    }
+
+    const themed = diagrams.filter((d) => !d.isFlowchart)
+    if (themed.length > 0) {
+      let renderVersion = 0
+      const observer = new MutationObserver(async () => {
+        const dark = document.documentElement.classList.contains('dark')
+        if (dark === currentDark) return
+        currentDark = dark
+        const version = ++renderVersion
+        mermaid.initialize(mermaidConfig(dark))
+        for (const [index, item] of themed.entries()) {
+          if (version !== renderVersion) return
+          try {
+            const { svg } = await mermaid.render(`mermaid-re-${index}-${seq++}`, item.source)
+            if (version !== renderVersion) return
+            const existingSvg = item.container.querySelector('svg')
+            if (existingSvg) existingSvg.outerHTML = svg
+            else {
+              item.container.innerHTML = svg
+              attachZoom(item.container)
+            }
+          } catch (err) {
+            console.error('[mermaid] re-render failed:', err)
+          }
+        }
+      })
+      observer.observe(document.documentElement, {
+        attributes: true,
+        attributeFilter: ['class']
+      })
+    }
+  }
+</script>

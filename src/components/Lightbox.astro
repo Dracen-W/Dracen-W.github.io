@@ -1,0 +1,386 @@
+<style is:global>
+  /* Native modal dialogs keep the background inert and support Escape. */
+  .lb-dialog {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    border: 0;
+    padding: 1rem 4vw;
+    background: hsl(var(--paper) / 0.97);
+    color: hsl(var(--ink));
+    cursor: zoom-out;
+  }
+  .lb-dialog[open] {
+    display: grid;
+    grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr);
+    gap: 0.75rem;
+  }
+  .lb-dialog::backdrop {
+    background: transparent;
+  }
+  .lb-stage {
+    display: flex;
+    overflow: auto;
+    overscroll-behavior: contain;
+  }
+  .lb-dialog img,
+  .lb-dialog .lb-svg {
+    flex: none;
+    margin: auto;
+    width: auto;
+    height: auto;
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+    border-radius: var(--radius);
+    box-shadow: 0 0 0 1px hsl(var(--line) / 0.8);
+    cursor: default;
+  }
+  .lb-dialog .lb-svg {
+    padding: 1rem;
+    background: hsl(var(--paper));
+  }
+  .lb-stage[data-original] img,
+  .lb-stage[data-original] .lb-svg {
+    width: var(--lb-width);
+    max-width: none;
+    max-height: none;
+  }
+  .lb-toolbar {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.5rem;
+  }
+  .lb-toolbar button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 2.75rem;
+    border-radius: 9999px;
+    border: 1px solid hsl(var(--line));
+    background: hsl(var(--card));
+    color: hsl(var(--ink-soft));
+    cursor: pointer;
+  }
+  .lb-toolbar button[hidden] {
+    display: none;
+  }
+  .lb-close {
+    width: 2.75rem;
+  }
+  .lb-zoom {
+    padding-inline: 1rem;
+    font-size: 0.875rem;
+  }
+  .lb-toolbar button:hover {
+    background: hsl(var(--wash));
+    color: hsl(var(--accent));
+  }
+  .lb-caption {
+    margin: 0;
+    overflow: hidden;
+    text-align: center;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: hsl(var(--ink-soft));
+    font-size: 0.8125rem;
+    cursor: default;
+  }
+  /* A real button provides Tab, Enter and Space without custom key handlers. */
+  .prose .lb-trigger {
+    display: block;
+    width: fit-content;
+    max-width: 100%;
+    margin: 1.5em auto;
+    padding: 0;
+    border: 0;
+    border-radius: calc(var(--radius) * 1.25);
+    background: transparent;
+    cursor: zoom-in;
+  }
+  .prose .lb-trigger img {
+    margin: 0;
+  }
+  .prose figure .lb-trigger {
+    margin: 0 auto;
+  }
+  .prose .lb-trigger.lb-failed {
+    display: grid;
+    min-width: min(100%, 16rem);
+    min-height: 5rem;
+    place-items: center;
+    border: 1px dashed hsl(var(--line) / 1);
+    background: hsl(var(--wash) / 0.55);
+    color: hsl(var(--ink-soft) / 1);
+    cursor: not-allowed;
+  }
+  .prose a img {
+    cursor: pointer;
+  }
+  @media print {
+    .lb-dialog {
+      display: none !important;
+    }
+  }
+</style>
+
+<script>
+  const label = (en: string, zh: string) =>
+    /^zh(?:-|$)/i.test(document.documentElement.lang) ? zh : en
+  const openImage = (img: HTMLImageElement, trigger: HTMLButtonElement, caption: string) => {
+    if (document.querySelector('.lb-dialog')) return
+    const dialog = document.createElement('dialog')
+    dialog.className = 'lb-dialog'
+    dialog.setAttribute('aria-label', label('Image preview', '图片预览'))
+    const scrollbarWidth = window.innerWidth - document.documentElement.clientWidth
+    const previousOverflow = document.body.style.overflow
+    const previousPadding = document.body.style.paddingRight
+    const bodyPadding = parseFloat(getComputedStyle(document.body).paddingRight) || 0
+    const cleanup = () => {
+      if (!dialog.isConnected) return
+      observer.disconnect()
+      document.body.style.overflow = previousOverflow
+      document.body.style.paddingRight = previousPadding
+      dialog.remove()
+      trigger.focus({ preventScroll: true })
+    }
+    const dismiss = () => {
+      dialog.close()
+      // Restore scrolling immediately; the native close event is queued.
+      cleanup()
+    }
+    const full = document.createElement('img')
+    full.referrerPolicy = img.referrerPolicy as ReferrerPolicy
+    full.src = img.currentSrc || img.src
+    full.alt = caption
+    if (img.srcset) {
+      full.srcset = img.srcset
+      full.sizes = '92vw'
+    }
+    const stage = document.createElement('div')
+    stage.className = 'lb-stage'
+    stage.setAttribute('role', 'region')
+    stage.setAttribute('aria-label', label('Image', '图片'))
+    stage.append(full)
+    const toolbar = document.createElement('div')
+    toolbar.className = 'lb-toolbar'
+    const zoom = document.createElement('button')
+    zoom.type = 'button'
+    zoom.className = 'lb-zoom'
+    zoom.hidden = true
+    const candidateWidths = Array.from(img.srcset.matchAll(/\s(\d+)w\s*(?:,|$)/g), (match) =>
+      Number(match[1])
+    )
+    const updateZoom = () => {
+      const width = Math.max(
+        img.naturalWidth,
+        Number(img.getAttribute('width')) || 0,
+        ...candidateWidths
+      )
+      const ratio = img.naturalWidth ? img.naturalHeight / img.naturalWidth : 0
+      zoom.hidden = !ratio || (width <= stage.clientWidth && width * ratio <= stage.clientHeight)
+      if (zoom.hidden) stage.removeAttribute('data-original')
+      const original = stage.hasAttribute('data-original')
+      stage.style.setProperty('--lb-width', `${width}px`)
+      if (full.srcset) full.sizes = original ? `${width}px` : '92vw'
+      zoom.textContent = original
+        ? label('Fit to screen', '适应屏幕')
+        : label('Original size', '原尺寸')
+      stage.tabIndex = original ? 0 : -1
+      if (!original) stage.scrollTo(0, 0)
+    }
+    zoom.addEventListener('click', () => {
+      stage.toggleAttribute('data-original')
+      updateZoom()
+      if (stage.hasAttribute('data-original')) stage.focus({ preventScroll: true })
+    })
+    const observer = new ResizeObserver(updateZoom)
+    full.addEventListener('load', updateZoom)
+    const close = document.createElement('button')
+    close.className = 'lb-close'
+    close.type = 'button'
+    close.setAttribute('aria-label', label('Close image preview', '关闭图片预览'))
+    close.autofocus = true
+    close.innerHTML =
+      '<svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>'
+    // Bind directly so clicks on the nested SVG also close the dialog.
+    close.addEventListener('click', dismiss)
+    toolbar.append(zoom, close)
+    dialog.append(toolbar, stage)
+    if (caption) {
+      const captionNode = document.createElement('p')
+      captionNode.id = 'lightbox-caption'
+      captionNode.className = 'lb-caption'
+      captionNode.textContent = caption
+      dialog.setAttribute('aria-describedby', captionNode.id)
+      dialog.append(captionNode)
+    }
+    dialog.addEventListener('click', (event) => {
+      if (event.target === dialog || event.target === stage) dismiss()
+    })
+    // Both native Escape and the close button use the same cleanup path.
+    dialog.addEventListener('cancel', (event) => {
+      event.preventDefault()
+      dismiss()
+    })
+    dialog.addEventListener('close', cleanup, { once: true })
+    document.body.style.overflow = 'hidden'
+    document.body.style.paddingRight = `${bodyPadding + scrollbarWidth}px`
+    document.body.append(dialog)
+    dialog.showModal()
+    observer.observe(stage)
+    updateZoom()
+  }
+  const openSvg = (svg: SVGSVGElement, trigger: HTMLButtonElement, caption: string) => {
+    if (document.querySelector('.lb-dialog')) return
+    const dialog = document.createElement('dialog')
+    dialog.className = 'lb-dialog'
+    dialog.setAttribute('aria-label', label('Diagram preview', '图表预览'))
+    const scrollbarWidth = window.innerWidth - document.documentElement.clientWidth
+    const previousOverflow = document.body.style.overflow
+    const previousPadding = document.body.style.paddingRight
+    const bodyPadding = parseFloat(getComputedStyle(document.body).paddingRight) || 0
+    const cleanup = () => {
+      if (!dialog.isConnected) return
+      observer.disconnect()
+      document.body.style.overflow = previousOverflow
+      document.body.style.paddingRight = previousPadding
+      dialog.remove()
+      trigger.focus({ preventScroll: true })
+    }
+    const dismiss = () => {
+      dialog.close()
+      cleanup()
+    }
+    const clone = svg.cloneNode(true) as SVGSVGElement
+    clone.classList.add('lb-svg')
+    const box = svg.viewBox?.baseVal
+    const svgWidth = Math.max(Math.round(box?.width || svg.getBoundingClientRect().width || 800), 1)
+    const svgHeight = Math.max(
+      Math.round(box?.height || svg.getBoundingClientRect().height || 400),
+      1
+    )
+    clone.removeAttribute('style')
+    const stage = document.createElement('div')
+    stage.className = 'lb-stage'
+    stage.setAttribute('role', 'region')
+    stage.setAttribute('aria-label', label('Diagram', '图表'))
+    stage.append(clone)
+    const toolbar = document.createElement('div')
+    toolbar.className = 'lb-toolbar'
+    const zoom = document.createElement('button')
+    zoom.type = 'button'
+    zoom.className = 'lb-zoom'
+    zoom.hidden = true
+    const updateZoom = () => {
+      const ratio = svgHeight / svgWidth
+      zoom.hidden = svgWidth <= stage.clientWidth && svgWidth * ratio <= stage.clientHeight
+      if (zoom.hidden) stage.removeAttribute('data-original')
+      const original = stage.hasAttribute('data-original')
+      stage.style.setProperty('--lb-width', `${svgWidth}px`)
+      zoom.textContent = original
+        ? label('Fit to screen', '适应屏幕')
+        : label('Original size', '原尺寸')
+      stage.tabIndex = original ? 0 : -1
+      if (!original) stage.scrollTo(0, 0)
+    }
+    zoom.addEventListener('click', () => {
+      stage.toggleAttribute('data-original')
+      updateZoom()
+      if (stage.hasAttribute('data-original')) stage.focus({ preventScroll: true })
+    })
+    const observer = new ResizeObserver(updateZoom)
+    const close = document.createElement('button')
+    close.className = 'lb-close'
+    close.type = 'button'
+    close.setAttribute('aria-label', label('Close diagram preview', '关闭图表预览'))
+    close.autofocus = true
+    close.innerHTML =
+      '<svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>'
+    close.addEventListener('click', dismiss)
+    toolbar.append(zoom, close)
+    dialog.append(toolbar, stage)
+    if (caption) {
+      const captionNode = document.createElement('p')
+      captionNode.id = 'lightbox-caption'
+      captionNode.className = 'lb-caption'
+      captionNode.textContent = caption
+      dialog.setAttribute('aria-describedby', captionNode.id)
+      dialog.append(captionNode)
+    }
+    dialog.addEventListener('click', (event) => {
+      if (event.target === dialog || event.target === stage) dismiss()
+    })
+    dialog.addEventListener('cancel', (event) => {
+      event.preventDefault()
+      dismiss()
+    })
+    dialog.addEventListener('close', cleanup, { once: true })
+    document.body.style.overflow = 'hidden'
+    document.body.style.paddingRight = `${bodyPadding + scrollbarWidth}px`
+    document.body.append(dialog)
+    dialog.showModal()
+    observer.observe(stage)
+    updateZoom()
+  }
+  document.addEventListener('ink:lightbox-svg', (event) => {
+    const detail = (
+      event as CustomEvent<{ svg?: SVGSVGElement; trigger?: HTMLButtonElement; caption?: string }>
+    ).detail
+    if (detail?.svg && detail?.trigger) openSvg(detail.svg, detail.trigger, detail.caption ?? '')
+  })
+  document.querySelectorAll<HTMLImageElement>('.prose img').forEach((img) => {
+    // Preserve linked images and existing interactive wrappers.
+    if (img.closest('a, button')) return
+    const caption = img.dataset.caption ?? img.alt
+    const parent = img.parentElement
+    const isStandaloneImage =
+      parent?.tagName === 'P' &&
+      [...parent.childNodes].every((node) => node === img || !node.textContent?.trim())
+
+    if (caption && isStandaloneImage) {
+      const figure = document.createElement('figure')
+      const figcaption = document.createElement('figcaption')
+      figcaption.textContent = caption
+      img.dataset.caption = caption
+      img.alt = ''
+      parent.replaceWith(figure)
+      figure.append(img, figcaption)
+    }
+    if (/^https?:\/\//.test(img.currentSrc || img.src)) img.referrerPolicy = 'no-referrer'
+
+    const trigger = document.createElement('button')
+    trigger.type = 'button'
+    trigger.className = 'lb-trigger'
+    trigger.setAttribute('aria-haspopup', 'dialog')
+    const enlarge = label('Enlarge image', '放大图片')
+    trigger.setAttribute('aria-label', caption ? `${enlarge} · ${caption}` : enlarge)
+    const content = img.parentElement?.tagName === 'PICTURE' ? img.parentElement : img
+    content.replaceWith(trigger)
+    trigger.append(content)
+    trigger.addEventListener('click', () => openImage(img, trigger, caption))
+    let retried = false
+    img.addEventListener('error', () => {
+      if (!retried && /^https?:\/\//.test(img.currentSrc || img.src)) {
+        retried = true
+        const retryUrl = new URL(img.currentSrc || img.src)
+        retryUrl.searchParams.set('ink-image-retry', '1')
+        img.src = retryUrl.href
+        return
+      }
+      trigger.classList.add('lb-failed')
+      trigger.disabled = true
+      trigger.removeAttribute('aria-haspopup')
+      const unavailable = label('Image unavailable', '图片暂时无法显示')
+      trigger.setAttribute('aria-label', caption ? `${unavailable} · ${caption}` : unavailable)
+      img.hidden = true
+      const fallback = document.createElement('span')
+      fallback.textContent = unavailable
+      trigger.append(fallback)
+    })
+  })
+</script>
