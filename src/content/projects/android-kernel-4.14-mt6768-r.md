@@ -1,7 +1,7 @@
 ---
 title: "android_kernel_xiaomi_mt6768-r"
 status: "deprecated"
-tags: ["android", "kernel", "mt6768", "droidspace"]
+tags: ["android", "kernel", "mt6768"]
 repo: "https://github.com/Dracen-W/android_kernel_xiaomi_mt6768-r"
 link:
   label: "4.19 Kernel"
