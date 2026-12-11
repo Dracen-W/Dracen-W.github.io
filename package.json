@@ -32,7 +32,7 @@
     "clean": "node -e \"['dist','.astro'].forEach(d=>fs.rmSync(d,{recursive:true,force:true}))\""
   },
   "dependencies": {
-    "@astrojs/markdown-remark": "^7.3.1",
+    "@astrojs/markdown-remark": "^7.4.0",
     "@astrojs/rss": "^4.0.19",
     "@astrojs/sitemap": "^3.7.4",
     "@fontsource/noto-serif-sc": "^5.3.2",
@@ -41,7 +41,7 @@
     "@unocss/preset-icons": "^66.10.5",
     "@unocss/reset": "^66.10.5",
     "@waline/client": "^3.15.2",
-    "astro": "^7.4.7",
+    "astro": "^7.5.0",
     "katex": "^0.18.4",
     "mermaid": "^11.16.1",
     "parse5": "^7.3.0",
@@ -53,15 +53,15 @@
   "devDependencies": {
     "@astrojs/check": "^0.9.10",
     "@prettier/parse-srcset": "^3.1.0",
-    "@shikijs/core": "4.4.3",
-    "@shikijs/types": "4.4.3",
+    "@shikijs/core": "4.6.1",
+    "@shikijs/types": "4.6.1",
     "@types/hast": "^3.0.5",
     "@types/node": "^26.2.0",
     "@unocss/preset-typography": "^66.10.5",
     "hastscript": "^9.0.1",
     "prettier": "^3.8.1",
     "prettier-plugin-astro": "^1.1.0",
-    "shiki": "^4.4.3",
+    "shiki": "^4.6.1",
     "typescript": "^5.9.3"
   },
   "pnpm": {
