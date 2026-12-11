@@ -17,6 +17,7 @@ import { getBlogCollection, postUrl, sortMDByDate } from '@/utils/server'
 import { getRelatedPosts, getSeriesNavigation } from '@/utils/post-navigation'
 import { articleBacklinks } from '@/utils/side-reading'
 import { articleLanguage, readingTimeLabel, siteLanguage, ui } from '@/utils/locale'
+import PostLicense from '@/components/PostLicense.astro'
 
 interface Props {
   post: CollectionEntry<'blog'>
@@ -248,6 +249,11 @@ const jsonLd = {
         <p class="font-serif text-sm italic text-ink-soft">
           {ui('— End of article. Thanks for reading.', '— 全文完，感谢阅读。')}
         </p>
+        <PostLicense
+          publishDate={post.data.publishDate}
+          updatedDate={post.data.updatedDate}
+          filePath={post.filePath}
+        />
         <div class="mt-4 flex flex-wrap items-center gap-x-5 gap-y-1 text-sm text-ink-soft">
           <a
             href={withBase('/blog')}

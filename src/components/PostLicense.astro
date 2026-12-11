@@ -1,0 +1,94 @@
+---
+import { execFileSync } from 'node:child_process'
+
+interface Props {
+  publishDate: Date
+  updatedDate?: Date
+  /** 文章相对路径，例如 post.filePath 或 `src/content/blog/${id}.md` */
+  filePath?: string
+  licenseName?: string
+  licenseUrl?: string
+}
+
+const {
+  publishDate,
+  updatedDate,
+  filePath,
+  licenseName = 'CC BY-NC-SA 4.0',
+  licenseUrl = 'https://creativecommons.org/licenses/by-nc-sa/4.0/'
+} = Astro.props
+
+function getGitLastUpdated(path?: string): string | null {
+  if (!path) return null
+  try {
+    const out = execFileSync('git', ['log', '-1', '--format=%cs', '--', path], {
+      encoding: 'utf-8',
+      stdio: ['ignore', 'pipe', 'ignore']
+    }).trim()
+    return out || null
+  } catch {
+    return null
+  }
+}
+
+const fallbackDate = (updatedDate ?? publishDate).toISOString().slice(0, 10)
+const dateStr = getGitLastUpdated(filePath) ?? fallbackDate
+const permalink = new URL(Astro.url.pathname, Astro.site ?? Astro.url.origin).href
+---
+
+<aside class="post-license not-prose" aria-label="Post metadata and license">
+  <div class="meta-row">
+    <span class="meta-label">Updated</span>
+    <time datetime={dateStr}>{dateStr}</time>
+  </div>
+  <div class="meta-row">
+    <span class="meta-label">License</span>
+    <a href={licenseUrl} target="_blank" rel="noopener noreferrer">{licenseName}</a>
+  </div>
+  <div class="meta-row">
+    <span class="meta-label">Permalink</span>
+    <a class="permalink" href={permalink}>{permalink}</a>
+  </div>
+</aside>
+
+<style>
+  .post-license {
+    margin-top: 2.5rem;
+    padding: 0.9rem 1.1rem;
+    background: hsl(var(--wash));
+    border: 1px solid hsl(var(--line));
+    border-left: 3px solid hsl(var(--accent));
+    border-radius: var(--radius);
+    font-size: 0.84rem;
+    line-height: 1.65;
+    color: hsl(var(--ink-soft));
+  }
+  .meta-row {
+    display: flex;
+    gap: 0.75rem;
+    align-items: baseline;
+  }
+  .meta-label {
+    min-width: 5.2rem;
+    font-family: var(--font-mono);
+    font-size: 0.76rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: hsl(var(--ink-soft));
+  }
+  .post-license a {
+    color: hsl(var(--ink));
+    text-decoration: underline;
+    text-decoration-color: hsl(var(--line));
+    text-underline-offset: 3px;
+    word-break: break-all;
+  }
+  .post-license a:hover {
+    color: hsl(var(--accent));
+    text-decoration-color: hsl(var(--accent));
+  }
+  .permalink {
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+  }
+</style>
