@@ -1,0 +1,33 @@
+---
+title: "UniXNU-merlinx"
+status: "active"
+tags: ["iOS", "kernel", "xnu kernel", "mali-g52", "mt6768", "os-bringup"]
+repo: "https://github.com/Dracen-W/UniXNU-merlinx"
+summary: "Porting UniXNU (iOS / iPadOS) to Redmi Note 9 (merlinx, MT6768). Boots into userland with ongoing driver bring-up and bug fixing."
+order: 1
+subprojects:
+  - name: "UniXNU-MT6768-common"
+    repo: "https://github.com/Dracen-W/UniXNU-MT6768-common"
+    summary: "Shared MT6768 SoC configuration and platform layer."
+    status: "active"
+  - name: "uefi-merlinx"
+    repo: "https://github.com/Dracen-W/uefi-merlinx"
+    summary: "UEFI firmware for Redmi Note 9 (Mu-Silicium fork)."
+    status: "maintenance"
+  - name: "NativeEmmc"
+    repo: "https://github.com/Dracen-W/NativeEmmc"
+    summary: "Native MediaTek MSDC eMMC storage driver for XNU."
+    status: "active"
+  - name: "FocalTechTouch-FT8719"
+    repo: "https://github.com/Dracen-W/FocalTechTouch-FT8719"
+    summary: "FocalTech FT8719 SPI0 touch driver and HID bridge."
+    status: "active"
+  - name: "Mali-G52"
+    repo: "https://github.com/Dracen-W/Mali-G52"
+    summary: "Native XNU Mali-G52 GPU kernel service."
+    status: "active"
+  - name: "MaliMetal"
+    repo: "https://github.com/Dracen-W/MaliMetal"
+    summary: "Userland Metal / PanVK translation frontend for Mali-G52."
+    status: "active"
+---

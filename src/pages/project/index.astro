@@ -1,44 +1,285 @@
 ---
+import { getCollection } from 'astro:content'
 import BaseLayout from '@/layouts/BaseLayout.astro'
-import Spoiler from '@/components/Spoiler.astro'
-import { config } from '@/site-config'
-import { withBase } from '@/utils'
+
+const statusPriority = {
+  active: 0,
+  maintenance: 1,
+  completed: 2,
+  deprecated: 3
+} as const
+
+const statusMeta = {
+  active: { label: 'Active', cls: 'st-active' },
+  maintenance: { label: 'Maintenance', cls: 'st-maint' },
+  completed: { label: 'Completed', cls: 'st-done' },
+  deprecated: { label: 'Deprecated', cls: 'st-depr' }
+} as const
+
+const allProjects = await getCollection('projects')
+
+const sortedProjects = [...allProjects].sort((a, b) => {
+  const diff = statusPriority[a.data.status] - statusPriority[b.data.status]
+  return diff !== 0 ? diff : a.data.order - b.data.order
+})
+
+const allTags = Array.from(new Set(sortedProjects.flatMap((p) => p.data.tags))).sort()
 ---
 
-<BaseLayout title="Project" description={`Project ${config.site.author}`}>
+<BaseLayout title="Projects" description="Projects and current maintenance status by Dracen-W.">
   <div class="animate mx-auto max-w-[47.5rem]">
-    <header class="not-prose mb-8">
-      <h1 class="font-serif text-3xl font-semibold">Project</h1>
-      <p class="mt-3 text-ink-soft">Here is some project/repositories I done or on work.</p>
+    <header class="not-prose mb-6">
+      <h1 class="font-serif text-3xl font-semibold">Projects</h1>
+      <p class="mt-3 text-ink-soft">
+        Ordered by maintenance priority — actively maintained projects first.
+      </p>
+
+      <div class="status-legend">
+        <span><i class="dot st-active"></i>Active</span>
+        <span><i class="dot st-maint"></i>Maintenance</span>
+        <span><i class="dot st-done"></i>Completed</span>
+        <span><i class="dot st-depr"></i>Deprecated</span>
+      </div>
+
+      {allTags.length > 0 && (
+        <div class="tag-bar" role="group" aria-label="Filter projects by tag">
+          <button type="button" class="tag-btn is-selected" data-tag="all">All</button>
+          {allTags.map((tag) => (
+            <button type="button" class="tag-btn" data-tag={tag}>#{tag}</button>
+          ))}
+        </div>
+      )}
     </header>
 
-    <div class="prose max-w-[45rem]">
-      <h2>On work</h2>
-      <p>
-        Here is some project/repositories that I currently on work.
-      </p>
-      <blockquote>
-        Simple things are often the best. Whitespace is not emptiness — it is breathing.
-      </blockquote>
-    </div>
+    <div class="card-list" id="project-list">
+      {sortedProjects.map(({ data }) => {
+        const st = statusMeta[data.status]
+        return (
+          <article class="proj-card" data-tags={data.tags.join(',')}>
+            <div class="proj-head">
+              <a class="proj-title" href={data.repo} target="_blank" rel="noopener noreferrer">
+                {data.title}
+              </a>
+              <div class="proj-badges">
+                {data.link && (
+                  <a class="extra-link" href={data.link.url} target="_blank" rel="noopener noreferrer">
+                    {data.link.label} ↗
+                  </a>
+                )}
+                <span class={`badge ${st.cls}`}>{st.label}</span>
+              </div>
+            </div>
 
-        <div class="prose max-w-[45rem]">
-      <h2>In maintance</h2>
-      <p>
-        Here is some project/repositories that I done and in maintance
-      </p>
-      <blockquote>
-        Simple things are often the best. Whitespace is not emptiness — it is breathing.
-      </blockquote>
-    </div>
-        <div class="prose max-w-[45rem]">
-      <h2>Deprecate</h2>
-      <p>
-        Here is some project/repositories that is deprecated and not in maintance
-      </p>
-      <blockquote>
-        Simple things are often the best. Whitespace is not emptiness — it is breathing.
-      </blockquote>
+            <p class="proj-summary">{data.summary}</p>
+
+            {data.tags.length > 0 && (
+              <div class="proj-tags">
+                {data.tags.map((t) => (
+                  <span class="proj-tag">#{t}</span>
+                ))}
+              </div>
+            )}
+
+            {data.subprojects.length > 0 && (
+              <div class="sub-grid">
+                {data.subprojects.map((sub) => {
+                  const subSt = statusMeta[sub.status]
+                  return (
+                    <a class="sub-card" href={sub.repo} target="_blank" rel="noopener noreferrer">
+                      <div class="sub-head">
+                        <span class="sub-name">{sub.name}</span>
+                        <span class={`badge badge-sm ${subSt.cls}`}>{subSt.label}</span>
+                      </div>
+                      <p class="sub-summary">{sub.summary}</p>
+                    </a>
+                  )
+                })}
+              </div>
+            )}
+          </article>
+        )
+      })}
     </div>
   </div>
 </BaseLayout>
+
+<script>
+  const buttons = document.querySelectorAll<HTMLButtonElement>('.tag-btn')
+  const cards = document.querySelectorAll<HTMLElement>('#project-list .proj-card')
+
+  buttons.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const selected = btn.dataset.tag ?? 'all'
+      buttons.forEach((b) => b.classList.toggle('is-selected', b === btn))
+      cards.forEach((card) => {
+        const tags = (card.dataset.tags ?? '').split(',').filter(Boolean)
+        card.hidden = selected !== 'all' && !tags.includes(selected)
+      })
+    })
+  })
+</script>
+
+<style>
+  .status-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem 1.1rem;
+    margin-top: 0.9rem;
+    font-size: 0.8rem;
+    color: hsl(var(--ink-soft));
+  }
+  .status-legend span {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+  }
+  .dot {
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: 999px;
+    display: inline-block;
+  }
+  .tag-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+    margin-top: 1rem;
+  }
+  .tag-btn {
+    font-size: 0.78rem;
+    padding: 0.2rem 0.65rem;
+    border-radius: 999px;
+    border: 1px solid hsl(var(--line));
+    background: hsl(var(--card));
+    color: hsl(var(--ink-soft));
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .tag-btn:hover,
+  .tag-btn.is-selected {
+    border-color: hsl(var(--accent));
+    color: hsl(var(--accent));
+    background: hsl(var(--accent) / 0.1);
+  }
+  .card-list {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+  }
+  .proj-card[hidden] {
+    display: none;
+  }
+  .proj-card {
+    background: hsl(var(--card));
+    border: 1px solid hsl(var(--line));
+    border-radius: var(--radius);
+    padding: 1.15rem 1.25rem;
+  }
+  .proj-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+  }
+  .proj-title {
+    font-family: var(--font-serif);
+    font-size: 1.15rem;
+    font-weight: 600;
+    color: hsl(var(--ink));
+    text-decoration: none;
+  }
+  .proj-title:hover {
+    color: hsl(var(--accent));
+  }
+  .proj-badges {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+  .extra-link {
+    font-size: 0.78rem;
+    color: hsl(var(--accent));
+    text-decoration: none;
+  }
+  .proj-summary {
+    margin: 0.55rem 0 0;
+    font-size: 0.92rem;
+    line-height: 1.6;
+    color: hsl(var(--ink-body));
+  }
+  .proj-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    margin-top: 0.7rem;
+  }
+  .proj-tag {
+    font-size: 0.74rem;
+    color: hsl(var(--ink-soft));
+    background: hsl(var(--wash));
+    padding: 0.1rem 0.5rem;
+    border-radius: 4px;
+  }
+  .sub-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+    gap: 0.65rem;
+    margin-top: 1rem;
+    padding-top: 0.9rem;
+    border-top: 1px dashed hsl(var(--line));
+  }
+  .sub-card {
+    display: block;
+    background: hsl(var(--wash));
+    border: 1px solid hsl(var(--line));
+    border-radius: calc(var(--radius) - 2px);
+    padding: 0.7rem 0.85rem;
+    text-decoration: none;
+    transition: border-color 0.2s ease;
+  }
+  .sub-card:hover {
+    border-color: hsl(var(--accent));
+  }
+  .sub-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.4rem;
+  }
+  .sub-name {
+    font-size: 0.88rem;
+    font-weight: 600;
+    color: hsl(var(--ink));
+  }
+  .sub-summary {
+    margin: 0.35rem 0 0;
+    font-size: 0.8rem;
+    line-height: 1.45;
+    color: hsl(var(--ink-soft));
+  }
+  .badge {
+    font-size: 0.72rem;
+    font-weight: 500;
+    padding: 0.12rem 0.5rem;
+    border-radius: 999px;
+    border: 1px solid transparent;
+    white-space: nowrap;
+  }
+  .badge-sm {
+    font-size: 0.68rem;
+    padding: 0.06rem 0.4rem;
+  }
+  .st-active { color: hsl(142 55% 32%); background: hsl(142 55% 42% / 0.12); border-color: hsl(142 55% 42% / 0.28); }
+  .st-maint  { color: hsl(32 72% 38%);  background: hsl(32 72% 48% / 0.12);  border-color: hsl(32 72% 48% / 0.28); }
+  .st-done   { color: hsl(212 45% 42%); background: hsl(212 45% 50% / 0.12); border-color: hsl(212 45% 50% / 0.28); }
+  .st-depr   { color: hsl(0 55% 45%);   background: hsl(0 55% 50% / 0.12);   border-color: hsl(0 55% 50% / 0.28); }
+  .dot.st-active { background: hsl(142 55% 42%); }
+  .dot.st-maint  { background: hsl(32 72% 48%); }
+  .dot.st-done   { background: hsl(212 45% 50%); }
+  .dot.st-depr   { background: hsl(0 55% 50%); }
+  :global(.dark) .st-active { color: hsl(142 60% 68%); }
+  :global(.dark) .st-maint  { color: hsl(35 80% 70%); }
+  :global(.dark) .st-done   { color: hsl(210 65% 72%); }
+  :global(.dark) .st-depr   { color: hsl(0 65% 70%); }
+</style>

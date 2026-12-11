@@ -1,8 +1,6 @@
 ---
 import BaseLayout from '@/layouts/BaseLayout.astro'
-import Spoiler from '@/components/Spoiler.astro'
 import { config } from '@/site-config'
-import { withBase } from '@/utils'
 ---
 
 <BaseLayout title="About" description={`About ${config.site.author}`}>
@@ -13,44 +11,28 @@ import { withBase } from '@/utils'
     </header>
 
     <div class="prose max-w-[45rem]">
+      <h2>Who I am</h2>
+      <p>
+        Hi, I'm <strong>Dracen</strong> — an interest-driven Computer Science student building things out of curiosity.
+        Most of my public work revolves around fun, small experimental projects and low-level OS bring-up.
+      </p>
+      <p>
+        I focus on system architecture, debugging on real hardware, and gradually improving code maintainability
+        as I build up my CS fundamentals. In unfamiliar areas I openly use AI tools to explore faster, while
+        practicing hand-written Python, FastAPI, and web fundamentals on the side.
+      </p>
+
       <h2>This site</h2>
       <p>
-        A personal blog powered by <strong>astro-theme-ink</strong> — a warm paper-feel Astro theme.
-        Ink on paper is all it wants to convey.
+        A quiet corner to index my repositories and keep short technical notes — built with Astro and <strong>astro-theme-ink</strong>.
       </p>
-      <blockquote>
-        Simple things are often the best. Whitespace is not emptiness — it is breathing.
-      </blockquote>
 
-      <h2>About me</h2>
-      {config.home.hero.about
-        .split(/\n\s*\n/)
-        .filter(Boolean)
-        .map((paragraph) => (
-          <p>{paragraph}</p>
-        ))}
-
-      <h2>Tech stack</h2>
-      <ul>
-        <li>
-          <strong>Astro 7</strong> — the content-driven web framework
-        </li>
-        <li>
-          <strong>UnoCSS</strong> (presetWind3 + presetTypography + presetIcons) — the instant
-          atomic CSS engine
-        </li>
-        <li>
-          <strong>Pure static output</strong> — deploy the build anywhere
-        </li>
-      </ul>
-<!--
       <h2>Contact</h2>
-      <p>
-        Feel free to reach out via <a href={withBase('/links')}>friend links</a> or the comment
-        section.
-        <Spoiler>Hover me to reveal a secret!</Spoiler>
-      </p>
--->
+      <ul>
+        <li>GitHub: <a href="https://github.com/Dracen-W">github.com/Dracen-W</a></li>
+        <li>Hugging Face: <a href="https://huggingface.co/DracenW">huggingface.co/DracenW</a></li>
+        <li>Email: <a href="mailto:dracen1111@gmail.com">dracen1111@gmail.com</a></li>
+      </ul>
     </div>
   </div>
 </BaseLayout>

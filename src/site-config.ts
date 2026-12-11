@@ -172,7 +172,7 @@ export const config: Config = {
   // Home page content — edit this and the sections render automatically
   home: {
     hero: {
-      tagline: 'Developer / Student',
+      tagline: 'Developer / Uni Student',
       location: 'Malaysia',
       about:
         'Hello, I\'m Dracen, currently studying Computer Science in University. I\'m a interest driven person.',

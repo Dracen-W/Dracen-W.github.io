@@ -9,6 +9,7 @@ function dedupeTags(tags: string[]) {
     .filter((t) => (t && !seen.has(t) ? (seen.add(t), true) : false))
 }
 
+/* Blog extract function*/
 const blog = defineCollection({
   loader: glob({ base: './src/content/blog', pattern: '**/*.md' }),
   schema: ({ image }) =>
@@ -48,4 +49,31 @@ const blog = defineCollection({
     })
 })
 
-export const collections = { blog }
+/* Project extract function*/
+const projectStatus = z.enum(['active', 'maintenance', 'completed', 'deprecated'])
+
+const subprojectSchema = z.object({
+  name: z.string(),
+  repo: z.string().url(),
+  summary: z.string(),
+  status: projectStatus.default('active')
+})
+
+const projects = defineCollection({
+  loader: glob({ base: './src/content/projects', pattern: '**/*.md' }),
+  schema: z.object({
+    title: z.string(),
+    tags: z.array(z.string()).default([]).transform(dedupeTags),
+    status: projectStatus.default('active'),
+    repo: z.string().url(),
+    /** Optional extra link (e.g. Hugging Face weights or docs) */
+    link: z.object({ label: z.string(), url: z.string().url() }).optional(),
+    summary: z.string(),
+    /** Smaller number appears first within its category */
+    order: z.number().default(100),
+    /** Nested sub-cards under this project */
+    subprojects: z.array(subprojectSchema).default([])
+  })
+})
+
+export const collections = { blog, projects }
