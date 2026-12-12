@@ -19,7 +19,7 @@ With newer releases of Android SDK Platform-Tools (`fastboot`), this command fre
 
 ## Quick Fix: Use Platform-Tools `r34.0.4`
 
-Instead of debugging the bootloader or repacking images manually, switching to **Android SDK Platform-Tools `r34.0.4**` resolves the compatibility regression immediately:
+Instead of debugging the bootloader or repacking images manually, switching to **Android SDK Platform-Tools `r34.0.4`** resolves the compatibility regression immediately:
 
 * **macOS:** [platform-tools_r34.0.4-darwin.zip](https://dl.google.com/android/repository/platform-tools_r34.0.4-darwin.zip)
 * **Linux:** [platform-tools_r34.0.4-linux.zip](https://dl.google.com/android/repository/platform-tools_r34.0.4-linux.zip)
