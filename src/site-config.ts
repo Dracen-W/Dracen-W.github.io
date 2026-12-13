@@ -133,7 +133,7 @@ export const config: Config = {
     favicon: '/favicon/favicon.ico',
     avatar: '/avatar.webp',
     ogImage: '/og-card.png',
-    since: 2020,
+    since: 2026,
     palette: 'ink',
     theme: 'system',
     titleDelimiter: ' · '
@@ -143,7 +143,7 @@ export const config: Config = {
     menu: [
       { title: 'Blog', link: '/blog' },
       { title: 'Tags', link: '/tags' },
-      { title: 'Project', link: '/project' },
+      { title: 'Projects', link: '/projects' },
       { title: 'Archives', link: '/archives' },
       /*{ title: 'Links', link: '/links' },*/
       { title: 'About', link: '/about' }
@@ -159,8 +159,12 @@ export const config: Config = {
   footer: {
     showQuote: true,
     copyright: `© 2023 - ${new Date().getFullYear()} Dracen-W`,
+    links: [
+      { title: 'RSS', url: '/rss.xml' }
+    ],
     social: {
-      github: { label: 'GitHub', url: 'https://github.com/Dracen-W' }
+      github: { label: 'GitHub', url: 'https://github.com/Dracen-W' },
+      mail: { label: 'Email', url: 'mailto:dracen1111@gmail.com' }
     }
   },
 
@@ -175,7 +179,7 @@ export const config: Config = {
       tagline: 'Developer / Uni Student',
       location: 'Malaysia',
       about:
-        'Hello, I\'m Dracen, currently studying Computer Science in University. I\'m a interest driven person.',
+      "Hi, I'm Dracen — a Computer Science student driven by curiosity. I enjoy digging into how things work beneath the surface, from small experimental projects up to low-level OS bring-up",
       buttons: [{ title: 'More about me', link: '/about' }]
     },
     recentPosts: 5,

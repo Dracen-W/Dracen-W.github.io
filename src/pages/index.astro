@@ -5,6 +5,7 @@ import { SOCIAL_ICONS, tagUrl, withBase } from '@/utils'
 import { config } from '@/site-config'
 import { ui } from '@/utils/locale'
 import { getBlogCollection, getUniqueTagsWithCount, sortPostsForList } from '@/utils/server'
+import GitHubActivityStrip from '@/components/GitHubActivityStrip.astro'
 
 const { hero, recentPosts, education = [], skills = [], showTags, showFriends } = config.home
 const introduction = (hero.summary ?? hero.about.split(/\n\s*\n/)[0] ?? '').trim()
@@ -106,6 +107,7 @@ const socialItems = Object.entries(config.footer.social ?? {}).map(([key, item])
           </div>
         )}
       </div>
+    <GitHubActivityStrip username="Dracen-W" />
     </div>
 
     <!-- Recent posts -->

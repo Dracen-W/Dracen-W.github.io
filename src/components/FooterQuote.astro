@@ -40,6 +40,18 @@ const day = Math.floor(Date.now() / 86_400_000)
 const quote = quotes[day % quotes.length]
 ---
 
-<p class="footer-quote mx-auto mb-5 max-w-xl text-center font-serif text-sm leading-relaxed">
+<p
+  id="footer-quote"
+  class="footer-quote mx-auto mb-5 max-w-xl text-center font-serif text-sm leading-relaxed"
+>
   {quote}
 </p>
+
+<script is:inline define:vars={{ quotes }}>
+  ;(() => {
+    const el = document.getElementById('footer-quote')
+    if (!el || !quotes.length) return
+    const day = Math.floor(Date.now() / 86_400_000)
+    el.textContent = quotes[day % quotes.length]
+  })()
+</script>

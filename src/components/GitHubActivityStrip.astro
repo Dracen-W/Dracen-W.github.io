@@ -1,0 +1,94 @@
+---
+interface Props {
+  username: string
+  days?: number
+}
+
+const { username, days = 72 } = Astro.props
+---
+
+<div
+  class="gh-strip mt-5 flex items-center gap-[3px]"
+  data-gh-strip
+  data-username={username}
+  data-days={days}
+  aria-label={`Recent ${days} days GitHub activity`}
+>
+  {Array.from({ length: days }).map((_, i) => (
+    <span
+      class="gh-cell flex-1 aspect-square max-h-[8px] rounded-[2px] transition-transform duration-150 hover:scale-125"
+      style={`background-color: hsl(var(--line) / ${(0.18 + 0.32 * (i / (days - 1))).toFixed(2)});`}
+    />
+  ))}
+</div>
+
+<style>
+  @media (max-width: 639px) {
+    .gh-strip .gh-cell:nth-child(-n + 36) {
+      display: none;
+    }
+  }
+</style>
+
+<script is:inline>
+  ;(() => {
+    const strip = document.querySelector('[data-gh-strip]')
+    if (!strip) return
+
+    const username = strip.getAttribute('data-username')
+    const days = Number(strip.getAttribute('data-days') || 72)
+    const cells = strip.querySelectorAll('.gh-cell')
+    if (!username || !cells.length) return
+
+    const cacheKey = `gh-activity:${username}`
+    const cacheTtl = 30 * 60 * 1000 // 缓存 30 分钟
+    const levelAlpha = [0, 0.52, 0.72, 0.88, 1]
+
+    const render = (contributions) => {
+    const recent = contributions.slice(-days)
+    recent.forEach((item, idx) => {
+        const cell = cells[idx]
+        if (!cell) return
+        // 越早越淡（0.45 -> 1.0），保留过期感但不至于看不清
+        const progress = idx / Math.max(recent.length - 1, 1)
+        const decay = 0.45 + 0.55 * progress
+        if (item.level > 0) {
+          const alpha = (levelAlpha[item.level] ?? 1) * decay
+          cell.style.backgroundColor = `hsl(var(--accent) / ${alpha.toFixed(2)})`
+        } else {
+          const emptyAlpha = 0.08 + 0.14 * progress
+          cell.style.backgroundColor = `hsl(var(--ink-soft) / ${emptyAlpha.toFixed(2)})`
+        }
+        const unit = item.count === 1 ? 'contribution' : 'contributions'
+        cell.title = `${item.date} · ${item.count} ${unit}`
+      })
+    }
+
+    try {
+      const cached = sessionStorage.getItem(cacheKey)
+      if (cached) {
+        const { ts, data } = JSON.parse(cached)
+        if (Date.now() - ts < cacheTtl && Array.isArray(data)) {
+          render(data)
+          return
+        }
+      }
+    } catch {}
+
+    fetch(`https://github-contributions-api.jogruber.de/v4/${encodeURIComponent(username)}?y=last`)
+      .then((res) => (res.ok ? res.json() : Promise.reject()))
+      .then((json) => {
+        if (!Array.isArray(json?.contributions)) return
+        render(json.contributions)
+        try {
+          sessionStorage.setItem(
+            cacheKey,
+            JSON.stringify({ ts: Date.now(), data: json.contributions })
+          )
+        } catch {}
+      })
+      .catch(() => {
+        strip.remove()
+      })
+  })()
+</script>
